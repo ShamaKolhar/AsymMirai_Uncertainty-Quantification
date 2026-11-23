@@ -29,7 +29,6 @@ flowchart LR
     C --> D2[Paired TTA]
     C --> D3[MC Dropout + TTA]
     C --> D4[Deep ensemble]
-    D1 & D2 & D3 & D4 --> E[Risk + uncertainty<br/>per exam]
     E --> F[Evaluation<br/>AUC · calibration · risk–coverage<br/>conformal · robustness · fairness]
 ```
 
@@ -59,28 +58,10 @@ flowchart LR
 | Decision | Why |
 |---|---|
 | **Paired dropout and TTA**: the same dropout mask and the same augmentation for the left and right breast | AsymMirai's score *is* the left/right difference. Independent noise on each side would create artificial asymmetry, so the "uncertainty" would be an artefact. |
-| **Norm-preserving dropout scaling** (1/√(1−p) instead of 1/(1−p)) | Keeps the expected squared L2 asymmetry unchanged, so MC-averaged risks are not biased upwards. |
 | **Dropout only in the head; backbone features cached** | The backbone runs once per exam and the K dropout samples reuse its output: about K× cheaper. |
 | **Head re-fitted with dropout on** (backbone frozen) | MC Dropout approximates Bayesian uncertainty only if the model was trained with that dropout. |
 | **Exam = accession number; 2D CC/MLO screening views only** | A patient has many exams over the years, and synthetic C-view and spot/mag images are not standard screening views. |
-| **Patient-level calib/test split** | Referral thresholds and conformal quantiles are fitted on `calib` and reported on `test`, with no patient in both. |
-| **Class-conditional (Mondrian) conformal** | With ~1–2% cancer prevalence, marginal 90% coverage could be met while missing most cancers. |
-| **Re-implemented, device-agnostic forward pass** | Allows MC sampling on cached features and runs on CPU or GPU. Unit-tested equal to the original AsymMirai model to 1e-6. |
-
-## Evaluation
-
-Everything is reported on the held-out `test` split:
-
-- **Discrimination**: 1–5-year AUC with stratified-bootstrap 95% CIs, plus Harrell's C-index
-- **Calibration**: ECE (equal-frequency bins), Brier score, reliability diagrams
-- **Is the uncertainty useful?**
-  - Risk–coverage curves and AURC: does performance improve as the most uncertain exams are referred?
-  - AUROC of uncertainty for detecting misclassifications
-- **Robustness**: does uncertainty rise as Gaussian noise, blur or salt-and-pepper corruption gets more severe?
-- **Fairness**: AUC, calibration and referral rate by race, breast density and age band
-- **Conformal prediction**: empirical coverage overall and for cancer cases, and the fraction of exams referred
-
-`python -m uq.evaluate` writes `report.md`, `metrics.json` and 11 figures.
+| **Re-implemented, device-agnostic forward pass** | Allows MC sampling on cached features and runs on CPU or GPU. Unit-tested equal to the original AsymMirai model |
 
 ## Status
 
